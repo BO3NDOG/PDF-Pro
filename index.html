@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>محول صورة إلى PDF</title>
+
+<link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
+
+<style>
+body{background:#f5f7fb;font-family:system-ui,-apple-system,'Segoe UI',Roboto}
+.card{border-radius:14px;box-shadow:0 6px 22px rgba(17,24,39,.08);position:relative}
+.preview{max-height:360px;object-fit:contain;border-radius:8px}
+.small-muted{font-size:.88rem;color:#6b7280}
+.dropzone{border:2px dashed #e6e9ef;padding:20px;border-radius:10px;background:#fff;cursor:pointer}
+
+/* زر الإعدادات */
+.settings-btn{
+  position:absolute;
+  top:16px;
+  left:16px;
+  width:40px;
+  height:40px;
+  border:none;
+  border-radius:50%;
+  background:#f3f4f6;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+}
+.settings-btn:hover{background:#e5e7eb}
+
+/* زر إلغاء الصورة */
+.cancel-image-btn{
+  position:absolute;
+  top:10px;
+  right:10px;
+  width:34px;
+  height:34px;
+  border:none;
+  border-radius:50%;
+  background:#ffffffcc;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  box-shadow:0 2px 8px rgba(0,0,0,.15);
+  z-index:10;
+}
+.cancel-image-btn:hover{background:#fff}
+
+/* دائرة الصح بجانب كلمة جاهز للتحميل */
+.status-check {
+  display:inline-flex;
+  align-items:center;
+  margin-left:6px;
+  opacity:0;
+  transform: scale(0);
+  transition: transform 0.3s ease, opacity 0.3s ease;
+}
+.status-check.show {
+  opacity:1;
+  transform: scale(1);
+}
+.status-check svg {
+  width:16px;
+  height:16px;
+  stroke:#28a745;
+  stroke-width:2;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  fill:none;
+}
+
+/* خانة اسم الملف */
+#fileNameInput{
+  max-width:200px;
+}
+</style>
+</head>
+
+<body>
+
+<!-- الصفحة الرئيسية -->
+<div class="container py-5" id="mainPage">
+<div class="row justify-content-center">
+<div class="col-lg-8">
+<div class="card p-4">
+
+<button id="settingsBtn" class="settings-btn" title="الإعدادات">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+<path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" stroke="#374151" stroke-width="1.5"/>
+<path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .31 1.7 1.7 0 0 0-.68.69 1.7 1.7 0 0 0-.32 1v.2a2 2 0 1 1-4 0v-.2a1.7 1.7 0 0 0-1-1.69 1.7 1.7 0 0 0-1-.31 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.31-1 1.7 1.7 0 0 0-.69-.68 1.7 1.7 0 0 0-1-.32h-.2a2 2 0 1 1 0-4h.2a1.7 1.7 0 0 0 1.69-1 1.7 1.7 0 0 0 .31-1 1.7 1.7 0 0 0-.34-1.87l-.06-.06A2 2 0 1 1 6.83 1.34l.06.06A1.7 1.7 0 0 0 9 4.6c.32 0 .64-.11.92-.31.28-.2.5-.45.68-.69.18-.24.32-.52.32-1V2.4a2 2 0 1 1 4 0v.2a1.7 1.7 0 0 0 1 1.69c.28.2.6.31 1 .31a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c0 .32.11.64.31.92.2.28.45.5.69.68.24.18.52.32 1 .32h.2a2 2 0 1 1 0 4h-.2a1.7 1.7 0 0 0-1.69 1Z" stroke="#374151" stroke-width="1.5"/>
+</svg>
+</button>
+
+<h4>محول صورة → PDF</h4>
+<div class="small-muted mb-3">التحويل يتم محلياً بدون رفع</div>
+
+<input id="fileInput" class="form-control mb-3" type="file" accept="image/*">
+<div id="dropzone" class="dropzone text-center mb-3">اسحب الصورة هنا</div>
+
+<div class="row gy-2 mb-3">
+<div class="col-md-6">
+<select id="pageSize" class="form-select">
+<option value="a4">A4</option>
+<option value="a3">A3</option>
+<option value="letter">Letter</option>
+</select>
+</div>
+<div class="col-md-6">
+<select id="orientation" class="form-select">
+<option value="auto">تلقائي</option>
+<option value="portrait">عمودي</option>
+<option value="landscape">أفقي</option>
+</select>
+</div>
+</div>
+
+<div class="d-flex gap-2 mb-3 align-items-center">
+<input id="fileNameInput" class="form-control" placeholder="اسم الملف" />
+<span class="small-muted">.PDF</span>
+</div>
+
+<div class="mt-3 d-flex gap-2 align-items-center">
+<button id="convertBtn" class="btn btn-primary">تحويل</button>
+<a id="downloadBtn" class="btn btn-outline-secondary disabled" role="button">تحميل PDF</a>
+<span id="status" class="small-muted ms-auto"> <span id="statusCheck" class="status-check"><svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg></span></span>
+</div>
+
+<hr>
+
+<div class="text-center position-relative">
+<button id="cancelImageBtn" class="cancel-image-btn d-none" title="إلغاء الصورة">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+<path d="M6 6l12 12M18 6l-12 12" stroke="#374151" stroke-width="2" stroke-linecap="round"/>
+</svg>
+</button>
+
+<img id="preview" class="preview d-none">
+<div id="emptyHolder" class="small-muted">لم يتم اختيار صورة</div>
+</div>
+
+</div>
+</div>
+</div>
+</div>
+
+<div id="settingsPage" class="container py-5 d-none">
+<div class="card p-4 col-lg-6 mx-auto">
+<h4>الإعدادات</h4>
+<div class="form-check form-switch mb-3">
+<input class="form-check-input" type="checkbox" id="autoDownload">
+<label class="form-check-label">تحميل تلقائي بعد التحويل</label>
+</div>
+<button id="backBtn" class="btn btn-secondary">رجوع</button>
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<script>
+const { jsPDF } = window.jspdf;
+
+const fileInput = document.getElementById('fileInput');
+const dropzone = document.getElementById('dropzone');
+const preview = document.getElementById('preview');
+const emptyHolder = document.getElementById('emptyHolder');
+const convertBtn = document.getElementById('convertBtn');
+const downloadBtn = document.getElementById('downloadBtn');
+const status = document.getElementById('status');
+const cancelImageBtn = document.getElementById('cancelImageBtn');
+const statusCheck = document.getElementById('statusCheck');
+const fileNameInput = document.getElementById('fileNameInput');
+
+let lastImgDataUrl = null;
+let lastImgType = 'JPEG';
+let lastPdfBlob = null;
+
+dropzone.onclick = ()=>fileInput.click();
+
+fileInput.onchange = e=>{
+  const f=e.target.files[0];
+  if(!f)return;
+  const r=new FileReader();
+  r.onload=ev=>{
+    lastImgDataUrl=ev.target.result;
+    preview.src=lastImgDataUrl;
+    preview.classList.remove('d-none');
+    emptyHolder.classList.add('d-none');
+    cancelImageBtn.classList.remove('d-none');
+    downloadBtn.classList.add('disabled');
+    statusCheck.classList.remove('show');
+  };
+  r.readAsDataURL(f);
+};
+
+// تحويل الصورة إلى PDF
+convertBtn.onclick=async ()=>{
+  if(!lastImgDataUrl)return alert('اختر صورة');
+  let fileName = fileNameInput.value.trim();
+  if(!fileName) fileName='converted-image';
+  
+  const img=new Image();
+  img.src=lastImgDataUrl;
+  await img.decode();
+  const doc=new jsPDF();
+  doc.addImage(lastImgDataUrl,lastImgType,10,10,190,0);
+  lastPdfBlob=doc.output('blob');
+  downloadBtn.href=URL.createObjectURL(lastPdfBlob);
+  downloadBtn.download=fileName+'.pdf';
+  downloadBtn.classList.remove('disabled');
+
+  // إظهار كلمة جاهز للتحميل مع أنميشن الصح
+  status.textContent='جاهز للتحميل';
+  status.appendChild(statusCheck);
+  statusCheck.classList.remove('show');
+  setTimeout(()=>statusCheck.classList.add('show'),50); // أنميشن بسيط
+};
+
+// زر إلغاء الصورة
+cancelImageBtn.onclick = ()=>{
+  lastImgDataUrl = null;
+  lastPdfBlob = null;
+  fileInput.value = '';
+  preview.src = '';
+  preview.classList.add('d-none');
+  emptyHolder.classList.remove('d-none');
+  cancelImageBtn.classList.add('d-none');
+  downloadBtn.classList.add('disabled');
+  status.textContent = '';
+  statusCheck.classList.remove('show');
+  fileNameInput.value = '';
+};
+
+// إعدادات
+const settingsBtn=document.getElementById('settingsBtn');
+const settingsPage=document.getElementById('settingsPage');
+const mainPage=document.getElementById('mainPage');
+const backBtn=document.getElementById('backBtn');
+const autoDownload=document.getElementById('autoDownload');
+
+autoDownload.checked=localStorage.getItem('autoDownload')==='true';
+autoDownload.onchange=()=>localStorage.setItem('autoDownload',autoDownload.checked);
+
+settingsBtn.onclick=()=>{
+  mainPage.classList.add('d-none');
+  settingsPage.classList.remove('d-none');
+};
+
+backBtn.onclick=()=>{
+  settingsPage.classList.add('d-none');
+  mainPage.classList.remove('d-none');
+};
+</script>
+
+</body>
+</html>
